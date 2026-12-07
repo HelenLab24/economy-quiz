@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시사 경제 퀴즈</title>
+<style>
+  :root{
+    --ivory:#FBF7EC; --card:#FFFFFF; --navy:#12284C; --teal:#0F8B8D;
+    --teal-dark:#0B6E70; --teal-soft:#E0F2F1; --line:#D9D3C0;
+    --ok:#0F8B8D; --ok-bg:#E0F2F1; --bad:#B4432F; --bad-bg:#FBE9E4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--ivory); color:var(--navy);
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    font-size:20px; line-height:1.6; min-height:100vh;
+    display:flex; justify-content:center; padding:20px 16px 40px;
+  }
+  .wrap{width:100%; max-width:720px}
+  header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px}
+  h1{margin:0; font-size:clamp(28px,6vw,38px); letter-spacing:-0.5px}
+  h1 span{color:var(--teal)}
+  .sound{
+    border:2px solid var(--navy); background:transparent; color:var(--navy);
+    border-radius:999px; padding:8px 16px; font-size:16px; font-weight:700; cursor:pointer; white-space:nowrap;
+  }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:clamp(20px,5vw,36px); box-shadow:0 6px 20px rgba(18,40,76,.08);
+  }
+  .progress-top{display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:18px}
+  .badge{background:var(--navy); color:#fff; border-radius:999px; padding:4px 14px; font-size:16px}
+  .topic{color:var(--teal-dark)}
+  .bar{height:10px; background:#E9E4D3; border-radius:99px; margin:12px 0 24px; overflow:hidden}
+  .bar i{display:block; height:100%; width:0; background:var(--teal); border-radius:99px; transition:width .4s}
+  .question{font-size:clamp(22px,5vw,28px); font-weight:800; line-height:1.5; margin:0 0 20px; word-break:keep-all}
+  .options{display:grid; gap:12px}
+  .opt{
+    display:flex; gap:14px; align-items:flex-start; text-align:left; width:100%;
+    background:#fff; color:var(--navy); border:2px solid var(--navy); border-radius:14px;
+    padding:16px 18px; font:inherit; font-size:clamp(18px,4.5vw,21px); font-weight:600;
+    cursor:pointer; min-height:64px; word-break:keep-all; transition:transform .1s, background .15s;
+  }
+  .opt:hover:not(:disabled){background:var(--teal-soft); border-color:var(--teal)}
+  .opt:active:not(:disabled){transform:scale(.99)}
+  .opt:focus-visible,.btn:focus-visible,.sound:focus-visible{outline:4px solid #F2B84B; outline-offset:2px}
+  .opt .no{
+    flex:none; width:34px; height:34px; border-radius:50%; background:var(--navy); color:#fff;
+    display:grid; place-items:center; font-size:17px; font-weight:800; margin-top:1px;
+  }
+  .opt:disabled{cursor:default}
+  .opt.correct{background:var(--ok-bg); border-color:var(--ok)}
+  .opt.correct .no{background:var(--ok)}
+  .opt.wrong{background:var(--bad-bg); border-color:var(--bad)}
+  .opt.wrong .no{background:var(--bad)}
+  .opt.dim{opacity:.55}
+  .feedback{margin-top:20px; border-radius:14px; padding:18px 20px; font-size:19px; display:none}
+  .feedback.show{display:block; animation:pop .3s}
+  .feedback.ok{background:var(--ok-bg); border-left:8px solid var(--ok)}
+  .feedback.bad{background:var(--bad-bg); border-left:8px solid var(--bad)}
+  .feedback b.t{display:block; font-size:22px; margin-bottom:4px}
+  .feedback p{margin:0; word-break:keep-all}
+  .btn{
+    display:block; width:100%; margin-top:20px; background:var(--teal); color:#fff; border:0;
+    border-radius:14px; padding:16px; font:inherit; font-size:21px; font-weight:800; cursor:pointer; min-height:60px;
+  }
+  .btn:hover{background:var(--teal-dark)}
+  .btn.navy{background:var(--navy)}
+  .hidden{display:none !important}
+  .result{text-align:center}
+  .result h2{font-size:clamp(24px,6vw,32px); margin:0 0 4px}
+  .score{font-size:clamp(56px,16vw,88px); font-weight:900; color:var(--teal); line-height:1.1; margin:6px 0}
+  .score small{font-size:.4em; color:var(--navy)}
+  .cheer{font-size:clamp(20px,5vw,24px); font-weight:700; word-break:keep-all; margin:8px 0 0}
+  .clown{width:min(260px,70%); margin:6px auto 0; display:block}
+  .hand-l{transform-origin:78px 150px; animation:clapL .45s ease-in-out infinite alternate}
+  .hand-r{transform-origin:122px 150px; animation:clapR .45s ease-in-out infinite alternate}
+  .bounce{animation:bounce .9s ease-in-out infinite; transform-origin:100px 230px}
+  .say{display:inline-block; background:var(--navy); color:#fff; border-radius:999px; padding:4px 18px; font-weight:800; font-size:20px; animation:pop .5s .2s both}
+  .fb-row{display:flex; gap:14px; align-items:center}
+  .fb-row .fb-text{flex:1; min-width:0}
+  .mini{flex:none; width:clamp(84px,24vw,120px); animation:pop .4s}
+  .mini .clown{width:100%}
+  .hand-l,.hand-r{animation-play-state:running}
+  @keyframes clapL{from{transform:translateX(-14px) rotate(-10deg)}to{transform:translateX(14px) rotate(8deg)}}
+  @keyframes clapR{from{transform:translateX(14px) rotate(10deg)}to{transform:translateX(-14px) rotate(-8deg)}}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes pop{from{opacity:0; transform:translateY(8px) scale(.97)}to{opacity:1; transform:none}}
+  canvas#fx{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:50}
+  @media (prefers-reduced-motion:reduce){ .hand-l,.hand-r,.bounce{animation:none} }
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<template id="clownTpl"><svg class="clown bounce" viewBox="0 0 200 250" role="img" aria-label="박수 치는 광대">
+      <!-- 몸 -->
+      <path d="M52 250 Q52 168 100 168 Q148 168 148 250Z" fill="#0F8B8D"/>
+      <circle cx="100" cy="200" r="7" fill="#FBF7EC"/><circle cx="100" cy="228" r="7" fill="#FBF7EC"/>
+      <path d="M78 168 L100 190 L122 168 L112 160 L100 170 L88 160Z" fill="#F2B84B"/>
+      <!-- 머리카락 -->
+      <circle cx="46" cy="78" r="24" fill="#E4572E"/><circle cx="154" cy="78" r="24" fill="#E4572E"/>
+      <circle cx="56" cy="56" r="18" fill="#E4572E"/><circle cx="144" cy="56" r="18" fill="#E4572E"/>
+      <!-- 얼굴 -->
+      <circle cx="100" cy="95" r="58" fill="#FFF1E0" stroke="#12284C" stroke-width="3"/>
+      <!-- 모자 -->
+      <path d="M62 52 L100 -2 L138 52Z" fill="#12284C"/>
+      <rect x="58" y="48" width="84" height="10" rx="5" fill="#F2B84B"/>
+      <circle cx="100" cy="-2" r="8" fill="#F2B84B"/>
+      <!-- 눈 -->
+      <circle cx="78" cy="88" r="12" fill="#fff" stroke="#12284C" stroke-width="2"/><circle cx="78" cy="90" r="5" fill="#12284C"/>
+      <circle cx="122" cy="88" r="12" fill="#fff" stroke="#12284C" stroke-width="2"/><circle cx="122" cy="90" r="5" fill="#12284C"/>
+      <path d="M62 70 Q78 60 92 72" stroke="#12284C" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M108 72 Q122 60 138 70" stroke="#12284C" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- 코 / 볼 / 입 -->
+      <circle cx="100" cy="108" r="11" fill="#E4572E"/>
+      <circle cx="62" cy="112" r="9" fill="#F7A8A0" opacity=".7"/><circle cx="138" cy="112" r="9" fill="#F7A8A0" opacity=".7"/>
+      <path d="M70 120 Q100 156 130 120Z" fill="#B4432F" stroke="#12284C" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M82 128 Q100 138 118 128" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <!-- 박수 치는 손 -->
+      <g class="hand-l">
+        <path d="M58 200 Q50 170 78 150" stroke="#0F8B8D" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <circle cx="80" cy="148" r="14" fill="#fff" stroke="#12284C" stroke-width="3"/>
+      </g>
+      <g class="hand-r">
+        <path d="M142 200 Q150 170 122 150" stroke="#0F8B8D" stroke-width="18" fill="none" stroke-linecap="round"/>
+        <circle cx="120" cy="148" r="14" fill="#fff" stroke="#12284C" stroke-width="3"/>
+      </g>
+    </svg></template>
+<div class="wrap">
+  <header>
+    <h1>시사 <span>경제</span> 퀴즈</h1>
+    <button class="sound" id="soundBtn" aria-pressed="true">🔊 소리 켬</button>
+  </header>
+
+  <main class="card" id="quiz">
+    <div class="progress-top">
+      <span class="badge" id="count">1 / 5 번째 문제</span>
+      <span class="topic" id="topic"></span>
+    </div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="5"><i id="barFill"></i></div>
+    <p class="question" id="question"></p>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+    <button class="btn hidden" id="nextBtn">다음 문제 →</button>
+  </main>
+
+  <section class="card result hidden" id="result">
+    <div id="clownBig"></div>
+    <div class="say">짝짝짝! 👏</div>
+    <h2 id="resultTitle">퀴즈 완료!</h2>
+    <div class="score"><span id="scoreNum">0</span><small> / 5점</small></div>
+    <p class="cheer" id="cheer"></p>
+    <button class="btn hidden" id="nextSetBtn">다음 세트 풀기 →</button>
+    <button class="btn navy" id="retryBtn">다시 풀기</button>
+    <button class="btn navy hidden" id="restartBtn">처음부터 다시 풀기</button>
+  </section>
+</div>
+
+<script>
+const SETS = [
+ { name:"1세트 · 금리 인상기", items:[
+  { topic:"금리", q:"한국은행이 기준금리를 올렸을 때, 다른 조건이 같다면 일반적으로 나타나기 쉬운 변화를 가장 알맞게 묶은 것은 무엇일까요?",
+    options:["변동금리 대출 이자 하락, 채권 가격 상승, 원화 약세 압력","변동금리 대출 이자 상승, 채권 가격 하락, 원화 강세 압력","대출 이자와 예금 이자 모두 하락, 소비 증가","변동금리 대출 이자 상승, 채권 가격 상승, 물가 상승 압력 확대"], answer:1,
+    explain:"기준금리가 오르면 시장 금리가 따라 올라 변동금리 대출 이자가 늘고, 기존의 낮은 이자 채권은 가격이 내려가요. 또 한국 금리가 매력적이 되어 외국 돈이 들어오기 쉬워 원화는 강해지는 압력을 받아요." },
+  { topic:"통화정책", q:"한국은행의 물가안정목표는 소비자물가 상승률 연 2%입니다. 물가가 목표를 오래 웃돌 때 한국은행이 택하기 쉬운 방향은 무엇일까요?",
+    options:["기준금리를 인하하거나 인상을 서두르지 않는다","긴축적인 방향, 즉 기준금리를 올리거나 높은 수준으로 유지한다","국채를 대량으로 사들여 시중에 돈을 푼다","환율을 법으로 고정한다"], answer:1,
+    explain:"물가가 목표보다 높으면 금리를 올려 소비와 투자를 식혀 물가를 누르려 해요. 이를 ‘긴축’이라고 해요. 반대로 물가가 목표보다 낮고 경기가 약하면 금리를 내려 경기를 살려요." },
+  { topic:"금리 계산", q:"가계대출 금리가 연 5%이고 물가상승률이 연 3%라면, 물가를 감안한 ‘실질’ 이자 부담은 대략 얼마일까요?",
+    options:["약 8%","약 2%","약 15%","약 -2%"], answer:1,
+    explain:"실질금리는 명목금리에서 물가상승률을 뺀 값이에요. 5% - 3% = 약 2%. 물가가 오르면 빌린 돈의 가치도 함께 떨어져서, 실제 부담은 표시된 금리보다 작아져요." },
+  { topic:"대출 선택", q:"앞으로 금리가 더 오를 것 같다고 예상하는 대출자가 ‘고정금리’나 ‘혼합형’을 고려하는 이유로 가장 알맞은 것은 무엇일까요?",
+    options:["고정금리는 언제나 변동금리보다 이자가 싸기 때문","일정 기간 이자가 정해져 있어 금리 상승 위험을 피할 수 있기 때문(대신 처음 금리가 더 높을 수 있음)","고정금리는 원금을 갚지 않아도 되기 때문","금리가 오를 때는 변동금리만 받을 수 있기 때문"], answer:1,
+    explain:"고정금리는 정해진 기간 동안 이자가 변하지 않아 금리가 올라도 부담이 일정해요. 대신 보통 처음 금리가 변동금리보다 높을 수 있어서, 금리가 내려가면 오히려 손해일 수도 있어요." },
+  { topic:"이자 계산", q:"원금 2억 원의 변동금리 대출에서 금리가 연 1%p 오르면, 원금이 그대로라고 할 때 1년 이자 부담은 대략 얼마나 늘까요?",
+    options:["약 20만 원","약 200만 원","약 2,000만 원","약 2만 원"], answer:1,
+    explain:"2억 원 × 1% = 200만 원이에요. 한 달로 나누면 약 17만 원이 더 나가는 셈이에요. 빚이 클수록 금리가 조금만 올라도 부담이 크게 늘어요." }
+ ]},
+ { name:"2세트 · 환율과 대외경제", items:[
+  { topic:"환율", q:"반도체 수출 호조 등으로 우리나라 경상수지 흑자가 커지면, 원/달러 환율에는 일반적으로 어떤 압력이 생길까요?",
+    options:["달러가 더 많이 들어와 원화가 강해지는(환율이 내려가는) 압력","달러가 부족해져 환율이 오르는 압력","환율은 경상수지와 아무 관계가 없다","원화가 무조건 약해진다"], answer:0,
+    explain:"수출로 번 달러가 국내로 많이 들어오면 달러 공급이 늘어 달러 값이 내려가고, 원화는 강해지는 압력을 받아요. 다만 환율은 금리차, 외국인 투자 등 여러 요인이 함께 움직여 정해져요." },
+  { topic:"환율", q:"원/달러 환율이 크게 내려갔을(원화 강세) 때 상대적으로 유리해지는 쪽은 어디일까요?",
+    options:["달러로 물건을 파는 수출 기업","해외에서 원자재를 수입해 쓰는 기업과 해외여행을 가는 사람","달러 예금을 많이 가진 사람","한국 상품을 사려는 외국 바이어"], answer:1,
+    explain:"원화가 강해지면 같은 원화로 더 많은 달러를 살 수 있어요. 그래서 수입 원자재 비용과 해외여행 비용이 줄어요. 반대로 수출 기업은 벌어온 달러를 바꿔도 원화가 줄어 불리해요." },
+  { topic:"물가와 환율", q:"국제유가가 오르고 원화까지 약해지면, 국내 물가에는 어떤 압력이 생길까요?",
+    options:["원유 수입 비용이 커져 휘발유, 운송비, 제품 가격이 오를 압력","원유 수입 비용이 줄어 물가가 내려갈 압력","환율은 국내 물가에 영향을 주지 않는다","수출 기업만 영향을 받는다"], answer:0,
+    explain:"우리나라는 원유를 대부분 수입하므로, 유가가 오르고 원화가 약해지면 같은 원유를 사는 데 원화가 더 들어요. 이것이 연료비, 운송비, 제품 가격으로 번져 물가를 올리는 압력이 돼요." },
+  { topic:"환전", q:"몇 달 뒤 큰 금액의 해외 결제를 앞두고 있습니다. 환율 변동 위험을 줄이는 방법으로 가장 알맞은 것은 무엇일까요?",
+    options:["환율이 가장 낮을 날을 맞혀 한 번에 환전한다","환율을 신경 쓰지 않고 마지막 날 한 번에 환전한다","여러 번에 나누어 환전한다","환율이 오를 때만 환전한다"], answer:2,
+    explain:"환율의 바닥이나 꼭대기를 맞히기는 전문가도 어려워요. 몇 번에 나눠 바꾸면 평균 환율로 바꾸는 효과가 있어 한 번에 잘못 바꿀 위험을 줄여요." },
+  { topic:"국제수지", q:"우리 기업이 해외 자회사에게서 받은 배당금은 경상수지의 어느 항목에 들어갈까요?",
+    options:["상품수지","서비스수지","이전소득수지","본원소득수지"], answer:3,
+    explain:"경상수지는 상품수지(수출입), 서비스수지(여행·운송 등), 본원소득수지(급여, 배당·이자), 이전소득수지(무상 원조 등)로 나뉘어요. 해외 투자로 받는 배당과 이자는 본원소득수지예요." }
+ ]},
+ { name:"3세트 · 물가와 생활비", items:[
+  { topic:"체감물가", q:"통계상 물가상승률은 2%인데 체감 물가는 훨씬 높게 느껴지는 이유로 가장 알맞은 것은 무엇일까요?",
+    options:["통계는 항상 거짓이기 때문","자주 사는 식료품, 외식비 등이 많이 오르면, 평균 장바구니로 만든 통계보다 체감이 높을 수 있다","물가는 사람마다 똑같이 오르기 때문","월급이 줄었기 때문에 물가도 오른 것이다"], answer:1,
+    explain:"물가지수는 평균적인 가계의 장바구니로 계산해요. 하지만 내가 자주 사는 품목이 더 많이 오르면 체감 물가는 통계보다 높아질 수 있어요. 통계가 틀린 것이 아니라 ‘평균’과 ‘내 장바구니’의 차이예요." },
+  { topic:"실질임금", q:"올해 월급이 3% 오르고 물가가 2.5% 올랐다면, 실질적인 구매력은 대략 어떻게 변했을까요?",
+    options:["약 5.5% 늘었다","약 0.5% 늘었다","약 0.5% 줄었다","변화가 없다"], answer:1,
+    explain:"명목임금 상승률에서 물가상승률을 빼면 대략 실질임금 변화가 나와요. 3% - 2.5% = 약 0.5%. 월급이 올라도 물가가 더 오르면 오히려 살 수 있는 것이 줄어요." },
+  { topic:"실질수익", q:"연 2% 이자를 주는 예금에 돈을 넣어 두었는데 물가가 연 3% 올랐다면, 실질 수익률은 대략 얼마일까요?",
+    options:["약 +5%","약 +1%","0%","약 -1%"], answer:3,
+    explain:"2% - 3% = 약 -1%예요. 통장에 찍힌 숫자는 늘었지만 같은 돈으로 살 수 있는 물건은 줄었어요. 물가가 예금 금리보다 높으면 돈의 가치가 조금씩 줄어드는 셈이에요." },
+  { topic:"전월세", q:"전월세전환율이 연 4%일 때, 보증금 1억 원을 모두 월세로 바꾸면(보증금 0원) 월세는 대략 얼마일까요?",
+    options:["약 3.3만 원","약 33만 원","약 40만 원","약 400만 원"], answer:1,
+    explain:"1억 원 × 4% = 연 400만 원, 이를 12개월로 나누면 약 33만 원이에요. 금리가 오르면 전월세전환율도 오르는 경향이 있어 월세 부담이 커질 수 있어요." },
+  { topic:"물가", q:"‘디스인플레이션’은 어떤 상황일까요?",
+    options:["물가가 계속 떨어지는 상황","물가는 여전히 오르지만 오르는 속도가 느려지는 상황","물가가 갑자기 크게 뛰는 상황","물가와 상관없이 월급이 내려가는 상황"], answer:1,
+    explain:"디플레이션은 물가가 ‘내려가는’ 것이고, 디스인플레이션은 물가가 계속 ‘오르되 오르는 속도가 줄어드는’ 것이에요. 예를 들어 물가상승률이 5%에서 3%로 낮아지는 경우예요. 물건 값이 내려간 것은 아니에요." }
+ ]},
+ { name:"4세트 · 가계 금융과 대출", items:[
+  { topic:"대출 규제", q:"대출 심사에서 쓰는 ‘DSR(총부채원리금상환비율)’은 무엇일까요?",
+    options:["집값 대비 대출 금액의 비율","연소득 대비 모든 대출의 연간 원리금 상환액의 비율","은행이 가진 예금 대비 대출의 비율","대출 금리와 예금 금리의 차이"], answer:1,
+    explain:"DSR은 내 연간 소득에서 모든 대출의 원금과 이자를 갚는 데 얼마나 쓰는지를 보는 비율이에요. 비율이 높을수록 빚 갚기가 빠듯하다는 뜻이라 금융당국이 한도를 정해 대출을 관리해요." },
+  { topic:"대출 규제", q:"‘스트레스 DSR’을 가장 알맞게 설명한 것은 무엇일까요?",
+    options:["대출자의 스트레스 수준을 측정해 한도를 정한다","앞으로 금리가 오를 위험을 미리 반영한 가산금리를 더해 DSR을 계산해 대출 한도를 정한다","정부가 대출 금리를 일정하게 고정한다","신용대출만 따로 금지한다"], answer:1,
+    explain:"금리가 오르면 갚을 이자가 늘어요. 스트레스 DSR은 이 위험을 미리 ‘스트레스 금리’로 더해서 상환 능력을 따져요. 그래서 같은 소득이라도 받을 수 있는 대출 한도가 줄어들 수 있어요." },
+  { topic:"대출 계산", q:"연소득이 6천만 원이고 모든 대출의 연간 원리금 상환액이 2천4백만 원이라면 DSR은 얼마일까요?",
+    options:["20%","30%","40%","60%"], answer:2,
+    explain:"DSR = 연간 원리금 상환액 ÷ 연소득이에요. 2,400만 원 ÷ 6,000만 원 = 0.4, 즉 40%예요. 소득의 40%가 대출 갚는 데 나간다는 뜻이에요." },
+  { topic:"예금자보호", q:"예금자보호 한도는 금융회사별로 1인당 원금과 이자를 합쳐 1억 원입니다. A은행에 예금과 적금 합계 1억 3천만 원, B은행에 5천만 원이 있고, 두 곳이 모두 영업정지가 되면 보호되는 금액은 모두 얼마일까요?",
+    options:["1억 원","1억 8천만 원","1억 5천만 원","5천만 원"], answer:2,
+    explain:"한도는 ‘금융회사별’로 따로 적용돼요. A은행은 1억 원까지, B은행은 5천만 원 전부가 보호돼 합계 1억 5천만 원이에요. A은행의 3천만 원은 보호받지 못해요. 한도는 2025년 9월에 5천만 원에서 1억 원으로 올랐어요." },
+  { topic:"예금자보호", q:"다음 중 예금자보호법의 보호 대상이 아닌 것은 무엇일까요?",
+    options:["은행의 정기예금","저축은행의 적금","증권사에서 가입한 펀드(실적에 따라 원금이 변하는 상품)","보험사의 일반 보험계약 해약환급금"], answer:2,
+    explain:"예금자보호는 원금이 보장되는 예금과 적금 같은 상품을 지켜 줘요. 펀드처럼 운용 성과에 따라 원금이 달라지는 투자상품은 보호 대상이 아니에요. 가입 전에 ‘이 상품이 보호되는지’를 꼭 확인하세요." }
+ ]},
+ { name:"5세트 · 투자와 시장", items:[
+  { topic:"주식", q:"금리가 오를 때 먼저 부담을 받는 ‘성장주’(앞으로의 큰 이익에 기대가 몰린 주식)가 많은 이유로 가장 알맞은 것은 무엇일까요?",
+    options:["금리가 오르면 모든 주식이 똑같이 오르기 때문","미래에 벌 돈의 현재 가치가 낮게 평가되고, 기업의 차입 비용도 늘기 때문","성장주는 금리와 아무 관계가 없기 때문","금리가 오르면 배당이 반드시 늘기 때문"], answer:1,
+    explain:"먼 미래의 이익일수록 금리가 높으면 지금 가치로는 더 작게 계산돼요. 또 돈을 빌려 투자하는 기업은 이자 부담이 커져요. 그래서 금리가 오르면 성장주가 상대적으로 흔들리기 쉬워요." },
+  { topic:"금융상품", q:"‘ETF(상장지수펀드)’를 가장 알맞게 설명한 것은 무엇일까요?",
+    options:["은행에서만 살 수 있는 확정금리 상품","여러 종목을 묶어 지수 등을 따라가도록 만들고, 주식처럼 거래소에서 사고파는 상품","정부가 원금을 보장하는 국채","한 회사의 비상장 주식"], answer:1,
+    explain:"ETF는 코스피200 같은 지수나 여러 종목을 한 바구니에 담아 만든 펀드를, 주식처럼 실시간으로 사고팔 수 있게 한 상품이에요. 한 번에 여러 종목에 분산투자하는 효과가 있지만 원금은 보장되지 않아요." },
+  { topic:"주식 지표", q:"주가가 10만 원이고 1주당 순이익(EPS)이 5천 원인 회사의 PER(주가수익비율)은 얼마일까요?",
+    options:["5배","10배","20배","50배"], answer:2,
+    explain:"PER = 주가 ÷ 주당순이익이에요. 100,000 ÷ 5,000 = 20배. 지금 주가가 1년 순이익의 20배라는 뜻이에요. 같은 업종끼리 비교하면 주가가 비싼지 싼지 가늠하는 데 도움이 돼요." },
+  { topic:"해외투자", q:"미국 주식에 투자했는데 주가는 10% 올랐고, 같은 기간 원/달러 환율은 5% 내렸습니다(원화 강세). 원화로 바꾼 수익률은 대략 얼마일까요?",
+    options:["약 +10%","약 +5%","약 +4.5%","약 -5%"], answer:2,
+    explain:"1.10 × 0.95 = 1.045, 즉 약 +4.5%예요. 해외 주식은 주가뿐 아니라 환율도 수익에 영향을 줘요. 달러가 싸지면 주가가 올라도 원화로는 수익이 줄어들 수 있어요." },
+  { topic:"투자 위험", q:"투자금이 50% 떨어졌습니다. 본전(원래 금액)을 되찾으려면 남은 돈이 몇 % 올라야 할까요?",
+    options:["50%","75%","100%","150%"], answer:2,
+    explain:"100만 원이 50만 원이 되면, 다시 100만 원이 되려면 50만 원이 늘어야 해요. 현재 금액 50만 원 기준으로는 100% 상승이에요. 그래서 큰 손실을 피하는 것이 수익을 내는 것만큼 중요해요." }
+ ]},
+ { name:"6세트 · 경제 구조와 정책", items:[
+  { topic:"통화정책", q:"‘중립금리’를 가장 알맞게 설명한 것은 무엇일까요?",
+    options:["은행이 손해를 보지 않는 최소한의 금리","경기를 과열시키지도 위축시키지도 않는 이론적인 금리 수준","정부가 법으로 정한 대출 금리의 상한","물가가 0%일 때의 금리"], answer:1,
+    explain:"중립금리는 경기를 뜨겁게도 차갑게도 만들지 않는 균형 수준의 금리예요. 기준금리가 중립금리보다 낮으면 경기를 부추기고, 높으면 경기를 식히는 효과가 있다고 봐요. 직접 보이는 숫자는 아니라 추정해요." },
+  { topic:"산업 구조", q:"우리 경제의 성장과 수출이 반도체 같은 특정 산업에 크게 의존할 때 나타날 수 있는 위험은 무엇일까요?",
+    options:["그 산업의 업황이 나빠지면 수출, 성장, 세수 등이 한꺼번에 흔들릴 수 있다","한 산업에 집중하면 위험이 완전히 사라진다","다른 산업에는 아무 영향이 없다","환율이 항상 안정된다"], answer:0,
+    explain:"한 산업 의존도가 높으면 호황일 때는 큰 힘이 되지만, 불황이 오면 경제 전체가 크게 흔들려요. 개인 투자의 ‘분산’처럼 나라 경제도 산업이 다양할수록 충격에 강해요." },
+  { topic:"정책 조합", q:"중앙은행이 물가를 잡으려 금리를 올리는 시기에 정부가 재정지출을 크게 늘리면 어떤 일이 생길 수 있을까요?",
+    options:["금리 인상 효과가 더 커져 물가가 반드시 빨리 내린다","금리 인상의 긴축 효과를 일부 상쇄해 물가 압력이 이어질 수 있다","두 정책은 서로 영향을 주지 않는다","환율이 고정된다"], answer:1,
+    explain:"중앙은행은 수요를 식히려 하는데 정부가 지출로 수요를 늘리면 서로 반대 방향이에요. 그래서 긴축 효과가 약해지고 물가 압력이 오래갈 수 있어요. 그래서 통화정책과 재정정책의 ‘손발 맞추기’가 중요해요." },
+  { topic:"가계 경제", q:"‘가처분소득’이란 무엇일까요?",
+    options:["월급 총액(세전 연봉)","저축한 돈의 총액","벌어들인 소득에서 세금, 이자 등을 빼고 실제로 쓸 수 있는 소득","정부가 나눠주는 지원금"], answer:2,
+    explain:"월급을 다 쓸 수 있는 것은 아니에요. 세금, 건강보험료, 대출 이자 등을 빼고 남아 실제로 쓸 수 있는 돈이 가처분소득이에요. 금리가 오르면 이자 부담이 늘어 가처분소득이 줄고 소비가 위축되기 쉬워요." },
+  { topic:"경제성장", q:"‘잠재성장률’을 가장 알맞게 설명한 것은 무엇일까요?",
+    options:["올해 실제로 기록한 성장률","물가를 크게 자극하지 않으면서 한 나라가 안정적으로 낼 수 있는 성장률 수준","정부가 목표로 정한 성장률","세계 평균 성장률"], answer:1,
+    explain:"노동, 자본, 기술 등으로 볼 때 한 나라가 무리 없이 낼 수 있는 성장 속도예요. 실제 성장률이 잠재성장률을 오래 웃돌면 수요가 공급을 앞질러 물가 압력이 커질 수 있어요." }
+ ]}
+];
+
+const $ = id => document.getElementById(id);
+let cur = 0, score = 0, locked = false, soundOn = true, actx = null;
+
+/* ---------- 효과음 (Web Audio, 외부 파일 없음) ---------- */
+function ctx(){
+  if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(actx && actx.state==="suspended") actx.resume();
+  return actx;
+}
+function tone(freq, start, dur, type="sine", vol=.25){
+  const a = ctx(); if(!a || !soundOn) return;
+  const t = a.currentTime + start, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t+.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.05);
+}
+function noise(start, dur, vol=.2, hp=1500){
+  const a = ctx(); if(!a || !soundOn) return;
+  const t = a.currentTime + start, n = Math.floor(a.sampleRate*dur);
+  const buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1 - i/n);
+  const s = a.createBufferSource(); s.buffer = buf;
+  const f = a.createBiquadFilter(); f.type="highpass"; f.frequency.value = hp;
+  const g = a.createGain(); g.gain.value = vol;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+const sfx = {
+  tap(){ tone(520,0,.08,"triangle",.15); },
+  correct(){ [659,784,988,1319].forEach((f,i)=>tone(f,i*.09,.28,"triangle",.28)); },
+  wrong(){ tone(294,0,.22,"sawtooth",.15); tone(220,.18,.35,"sawtooth",.15); },
+  next(){ tone(600,0,.07,"sine",.12); tone(800,.07,.09,"sine",.12); },
+  clap(){ for(let i=0;i<8;i++) noise(i*.16+Math.random()*.03,.07,.35,1800); },
+  fanfare(){
+    [523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.25,"square",.15));
+    [784,988,1175,1568].forEach((f,i)=>tone(f,.6+i*.1,.45,"triangle",.25));
+    tone(1047,1.1,.9,"triangle",.22); tone(1319,1.1,.9,"triangle",.2); tone(1568,1.1,.9,"triangle",.2);
+  },
+  boom(){ noise(0,.35,.5,300); tone(110,0,.3,"sine",.4); noise(.08,.5,.2,3000); }
+};
+
+$("soundBtn").onclick = () => {
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "🔊 소리 켬" : "🔇 소리 끔";
+  $("soundBtn").setAttribute("aria-pressed", soundOn);
+  if(soundOn){ ctx(); sfx.tap(); }
+};
+
+/* ---------- 퀴즈 진행 ---------- */
+let order = [0,1,2,3], setIdx = 0, total = 0, QUESTIONS = SETS[0].items;
+function clownEl(cls){
+  const n = $("clownTpl").content.firstElementChild.cloneNode(true);
+  if(cls) n.classList.add(cls);
+  return n;
+}
+function startSet(i){
+  setIdx = i; QUESTIONS = SETS[i].items; cur = 0; score = 0;
+  $("result").classList.add("hidden"); $("quiz").classList.remove("hidden");
+  render(); window.scrollTo({top:0,behavior:"smooth"});
+}
+function render(){
+  const Q = QUESTIONS[cur]; locked = false;
+  $("count").textContent = `${SETS[setIdx].name.split(" · ")[0]} ${cur+1} / ${QUESTIONS.length} 번째 문제`;
+  $("topic").textContent = Q.topic;
+  $("barFill").style.width = (cur/QUESTIONS.length*100) + "%";
+  $("question").textContent = Q.q;
+  $("feedback").className = "feedback"; $("feedback").innerHTML = "";
+  $("nextBtn").classList.add("hidden");
+  const box = $("options"); box.innerHTML = "";
+  order = [0,1,2,3].sort(()=>Math.random()-.5);
+  order.forEach((orig,i)=>{
+    const txt = Q.options[orig];
+    const b = document.createElement("button");
+    b.className = "opt"; b.type = "button";
+    b.innerHTML = `<span class="no">${i+1}</span><span></span>`;
+    b.lastChild.textContent = txt;
+    b.onclick = () => choose(i);
+    box.appendChild(b);
+  });
+}
+function choose(i){
+  if(locked) return; locked = true;
+  const Q = QUESTIONS[cur], ansPos = order.indexOf(Q.answer), ok = i === ansPos;
+  if(ok){ score++; total++; }
+  [...$("options").children].forEach((b,idx)=>{
+    b.disabled = true;
+    if(idx === ansPos) b.classList.add("correct");
+    else if(idx === i) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  const fb = $("feedback");
+  fb.className = "feedback show " + (ok ? "ok" : "bad");
+  fb.innerHTML = `<div class="fb-row"><div class="fb-text"><b class="t">${ok ? "⭕ 정답이에요! 짝짝짝! 👏" : "❌ 아쉬워요. 정답은 " + (ansPos+1) + "번이에요."}</b><p></p></div></div>`;
+  fb.querySelector("p").textContent = Q.explain;
+  if(ok){
+    const w = document.createElement("div"); w.className = "mini"; w.appendChild(clownEl());
+    fb.querySelector(".fb-row").appendChild(w);
+    sfx.correct(); setTimeout(sfx.clap, 350);
+  } else sfx.wrong();
+  const nb = $("nextBtn");
+  nb.textContent = cur === QUESTIONS.length-1 ? "결과 보기 🎉" : "다음 문제 →";
+  nb.classList.remove("hidden");
+  setTimeout(()=>nb.scrollIntoView({behavior:"smooth",block:"nearest"}),150);
+}
+$("nextBtn").onclick = () => {
+  sfx.next();
+  if(cur < QUESTIONS.length-1){ cur++; render(); window.scrollTo({top:0,behavior:"smooth"}); }
+  else showResult();
+};
+function showResult(){
+  $("barFill").style.width = "100%";
+  $("quiz").classList.add("hidden");
+  $("result").classList.remove("hidden");
+  const big = $("clownBig"); big.innerHTML = ""; big.appendChild(clownEl("bounce"));
+  $("resultTitle").textContent = SETS[setIdx].name.split(" · ")[0] + " 완료!";
+  $("scoreNum").textContent = score;
+  const last = setIdx === SETS.length-1;
+  $("nextSetBtn").classList.toggle("hidden", last);
+  $("restartBtn").classList.toggle("hidden", !last);
+  $("retryBtn").textContent = "이 세트 다시 풀기";
+  if(last) $("resultTitle").textContent = `모든 세트 완료! (전체 ${total} / ${SETS.reduce((n,x)=>n+x.items.length,0)}점)`;
+  else $("nextSetBtn").textContent = `다음 세트 풀기 → (${SETS[setIdx+1].name})`;
+  const msg = {
+    5:"만점이에요! 시사 경제 용어를 아주 잘 이해하고 계세요. 정말 대단합니다!",
+    4:"아주 잘하셨어요! 한 문제만 더 복습하면 완벽해요.",
+    3:"좋아요! 절반 이상 맞혔어요. 해설을 다시 읽으면 금방 늘어요.",
+    2:"괜찮아요, 시작이 반이에요. 다시 풀면 분명 더 잘할 수 있어요!",
+    1:"포기하지 마세요! 배우는 중이니 다시 도전하면 점수가 쑥쑥 올라요.",
+    0:"처음엔 누구나 낯설어요. 해설을 읽으며 다시 도전해 봐요. 응원할게요!"
+  };
+  $("cheer").textContent = msg[score];
+  window.scrollTo({top:0});
+  sfx.fanfare(); sfx.boom(); setTimeout(sfx.clap, 900);
+  celebrate();
+}
+$("retryBtn").onclick = () => { stopFx(); sfx.next(); total -= score; startSet(setIdx); };
+$("nextSetBtn").onclick = () => { stopFx(); sfx.next(); startSet(setIdx+1); };
+$("restartBtn").onclick = () => { stopFx(); sfx.next(); total = 0; startSet(0); };
+
+/* ---------- 폭죽 / 꽃가루 ---------- */
+const cv = $("fx"), c2 = cv.getContext("2d");
+let parts = [], raf = null, timers = [];
+const COLORS = ["#0F8B8D","#12284C","#F2B84B","#E4572E","#7FD1C7","#FFFFFF","#F7A8A0"];
+function fit(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; c2.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+addEventListener("resize", fit); fit();
+function burst(x,y){
+  const col = COLORS[Math.random()*COLORS.length|0];
+  for(let i=0;i<70;i++){
+    const a = Math.PI*2*i/70, s = 2+Math.random()*5;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:70+Math.random()*30,col,r:2.5,g:.07,type:"spark"});
+  }
+}
+function confetti(n){
+  for(let i=0;i<n;i++) parts.push({
+    x:Math.random()*innerWidth, y:-20, vx:(Math.random()-.5)*3, vy:2+Math.random()*3,
+    life:260, col:COLORS[Math.random()*COLORS.length|0], w:8+Math.random()*6, h:5+Math.random()*5,
+    rot:Math.random()*6, vr:(Math.random()-.5)*.3, g:.02, type:"conf"
+  });
+}
+function loop(){
+  c2.clearRect(0,0,innerWidth,innerHeight);
+  parts = parts.filter(p=>p.life>0 && p.y<innerHeight+40);
+  for(const p of parts){
+    p.x+=p.vx; p.y+=p.vy; p.vy+=p.g; p.life--;
+    c2.globalAlpha = Math.min(1,p.life/40); c2.fillStyle = p.col;
+    if(p.type==="spark"){ p.vx*=.985; c2.beginPath(); c2.arc(p.x,p.y,p.r,0,7); c2.fill(); }
+    else { p.rot+=p.vr; c2.save(); c2.translate(p.x,p.y); c2.rotate(p.rot); c2.fillRect(-p.w/2,-p.h/2,p.w,p.h); c2.restore(); }
+  }
+  c2.globalAlpha = 1;
+  if(parts.length) raf = requestAnimationFrame(loop); else raf = null;
+}
+function kick(){ if(!raf) raf = requestAnimationFrame(loop); }
+function celebrate(){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  stopFx();
+  confetti(120); kick();
+  for(let i=0;i<6;i++){
+    timers.push(setTimeout(()=>{
+      burst(innerWidth*(.15+Math.random()*.7), innerHeight*(.15+Math.random()*.4));
+      if(i>0) sfx.boom(); kick();
+    }, 300 + i*650));
+  }
+  timers.push(setTimeout(()=>{ confetti(80); kick(); }, 2000));
+}
+function stopFx(){ timers.forEach(clearTimeout); timers=[]; parts=[]; c2.clearRect(0,0,innerWidth,innerHeight); }
+
+render();
+</script>
+</body>
+</html>
